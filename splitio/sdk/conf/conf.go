@@ -80,8 +80,8 @@ func (c *Config) ToAdvancedConfig() *conf.AdvancedConfig {
 	d.TelemetryServiceURL = c.URLs.Telemetry
 
 	d.ImpressionsQueueSize = c.Impressions.QueueSize
-	d.AuthSpecVersion = specs.FLAG_V1_1
-	d.FlagsSpecVersion = specs.FLAG_V1_1
+	d.AuthSpecVersion = specs.FLAG_V1_3
+	d.FlagsSpecVersion = specs.FLAG_V1_3
 	d.FallbackTreatment = c.FallbackTreatment
 
 	return &d
