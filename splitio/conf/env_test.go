@@ -225,9 +225,25 @@ func TestParseBoolLegacyYAMLForms(t *testing.T) {
 }
 
 func TestParseBoolRejectsNullScalars(t *testing.T) {
-	for _, value := range []string{"", "null", "~"} {
+	for _, value := range []string{"", "null", "~", "!!null null", "# comment"} {
 		t.Run(value, func(t *testing.T) {
 			_, err := parseBool(value)
+			assert.Error(t, err)
+		})
+	}
+}
+
+func TestParseIntLegacyYAMLForms(t *testing.T) {
+	for value, expected := range map[string]int{" 8887 ": 8887, "0x20": 32, "020": 16} {
+		t.Run(value, func(t *testing.T) {
+			actual, err := parseInt(value)
+			assert.NoError(t, err)
+			assert.Equal(t, expected, actual)
+		})
+	}
+	for _, value := range []string{"", "null", "~", "!!null null", "# comment"} {
+		t.Run(value, func(t *testing.T) {
+			_, err := parseInt(value)
 			assert.Error(t, err)
 		})
 	}

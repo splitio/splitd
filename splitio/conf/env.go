@@ -3,7 +3,6 @@ package conf
 import (
 	"fmt"
 	"os"
-	"strconv"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -107,12 +106,12 @@ func parseStringPtr(value string) (*string, error) {
 }
 
 func parseBool(value string) (bool, error) {
-	switch strings.ToLower(strings.TrimSpace(value)) {
-	case "", "null", "~":
-		return false, fmt.Errorf("boolean value is null or empty")
+	node, err := parseYAMLScalar(value)
+	if err != nil {
+		return false, err
 	}
 	var parsed bool
-	err := yaml.Unmarshal([]byte(value), &parsed)
+	err = node.Decode(&parsed)
 	return parsed, err
 }
 
@@ -122,11 +121,32 @@ func parseBoolPtr(value string) (*bool, error) {
 }
 
 func parseInt(value string) (int, error) {
-	return strconv.Atoi(value)
+	node, err := parseYAMLScalar(value)
+	if err != nil {
+		return 0, err
+	}
+	var parsed int
+	err = node.Decode(&parsed)
+	return parsed, err
+}
+
+func parseYAMLScalar(value string) (*yaml.Node, error) {
+	var document yaml.Node
+	if err := yaml.Unmarshal([]byte(value), &document); err != nil {
+		return nil, err
+	}
+	if len(document.Content) == 0 || document.Content[0].Tag == "!!null" {
+		return nil, fmt.Errorf("YAML value is null or empty")
+	}
+	node := document.Content[0]
+	if node.Kind != yaml.ScalarNode {
+		return nil, fmt.Errorf("YAML value must be a scalar")
+	}
+	return node, nil
 }
 
 func parseIntPtr(value string) (*int, error) {
-	parsed, err := strconv.Atoi(value)
+	parsed, err := parseInt(value)
 	return &parsed, err
 }
 
