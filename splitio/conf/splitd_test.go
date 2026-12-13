@@ -1,7 +1,6 @@
 package conf
 
 import (
-	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -38,7 +37,7 @@ func TestConfig(t *testing.T) {
 	assert.Error(t, cfg.parse("someNonexistantFile"))
 	assert.Error(t, cfg.parse(dir+string(filepath.Separator)+"Makefile"))
 
-	os.Setenv("SPLITD_CONF_FILE", dir+string(filepath.Separator)+"splitd.yaml.tpl")
+	t.Setenv("SPLITD_CONF_FILE", dir+string(filepath.Separator)+"splitd.yaml.tpl")
 	newCfg, err := ReadConfig()
 	assert.Nil(t, err)
 	assert.NotNil(t, newCfg)

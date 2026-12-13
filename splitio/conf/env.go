@@ -1,0 +1,123 @@
+package conf
+
+import (
+	"fmt"
+	"os"
+	"strconv"
+	"strings"
+)
+
+func (c *Config) applyEnvironment() error {
+	for _, setter := range []func() error{
+		func() error { return setEnv("SPLITD_APIKEY", &c.SDK.Apikey, parseString) },
+		func() error { return setEnv("SPLITD_AUTH_URL", &c.SDK.URLs.Auth, parseStringPtr) },
+		func() error { return setEnv("SPLITD_SDK_URL", &c.SDK.URLs.SDK, parseStringPtr) },
+		func() error { return setEnv("SPLITD_EVENTS_URL", &c.SDK.URLs.Events, parseStringPtr) },
+		func() error { return setEnv("SPLITD_TELEMETRY_URL", &c.SDK.URLs.Telemetry, parseStringPtr) },
+		func() error { return setEnv("SPLITD_STREAMING_URL", &c.SDK.URLs.Streaming, parseStringPtr) },
+		func() error { return setEnv("SPLITD_STREAMING_ENABLED", &c.SDK.StreamingEnabled, parseBoolPtr) },
+		func() error { return setEnv("SPLITD_LABELS_ENABLED", &c.SDK.LabelsEnabled, parseBoolPtr) },
+		func() error {
+			return setEnv("SPLITD_FEATURE_FLAGS_SPLIT_REFRESH_SECS", &c.SDK.FeatureFlags.SplitRefreshRateSeconds, parseIntPtr)
+		},
+		func() error {
+			return setEnv("SPLITD_FEATURE_FLAGS_SPLIT_QUEUE_SIZE", &c.SDK.FeatureFlags.SplitNotificationQueueSize, parseIntPtr)
+		},
+		func() error {
+			return setEnv("SPLITD_FEATURE_FLAGS_SEGMENT_REFRESH_SECS", &c.SDK.FeatureFlags.SegmentRefreshRateSeconds, parseIntPtr)
+		},
+		func() error {
+			return setEnv("SPLITD_FEATURE_FLAGS_SEGMENT_QUEUE_SIZE", &c.SDK.FeatureFlags.SegmentNotificationQueueSize, parseIntPtr)
+		},
+		func() error {
+			return setEnv("SPLITD_FEATURE_FLAGS_SEGMENT_WORKER_COUNT", &c.SDK.FeatureFlags.SegmentWorkerCount, parseIntPtr)
+		},
+		func() error {
+			return setEnv("SPLITD_FEATURE_FLAGS_SEGMENT_SYNC_BUFFER", &c.SDK.FeatureFlags.SegmentWorkerBufferSize, parseIntPtr)
+		},
+		func() error { return setEnv("SPLITD_IMPRESSIONS_MODE", &c.SDK.Impressions.Mode, parseStringPtr) },
+		func() error {
+			return setEnv("SPLITD_IMPRESSIONS_REFRESH_SECS", &c.SDK.Impressions.RefreshRateSeconds, parseIntPtr)
+		},
+		func() error {
+			return setEnv("SPLITD_IMPRESSIONS_QUEUE_SIZE", &c.SDK.Impressions.QueueSize, parseIntPtr)
+		},
+		func() error {
+			return setEnv("SPLITD_IMPRESSIONS_COUNT_REFRESH_SECS", &c.SDK.Impressions.CountRefreshRateSeconds, parseIntPtr)
+		},
+		func() error {
+			return setEnv("SPLITD_IMPRESSIONS_OBSERVER_SIZE", &c.SDK.Impressions.ObserverSize, parseIntPtr)
+		},
+		func() error {
+			return setEnv("SPLITD_EVENTS_REFRESH_SECS", &c.SDK.Events.RefreshRateSeconds, parseIntPtr)
+		},
+		func() error { return setEnv("SPLITD_EVENTS_QUEUE_SIZE", &c.SDK.Events.QueueSize, parseIntPtr) },
+		func() error { return setEnv("SPLITD_FLAG_SETS_FILTER", &c.SDK.FlagSetsFilter, parseStringSlice) },
+		func() error { return setEnv("SPLITD_LINK_TYPE", &c.Link.Type, parseStringPtr) },
+		func() error { return setEnv("SPLITD_LINK_ADDRESS", &c.Link.Address, parseStringPtr) },
+		func() error { return setEnv("SPLITD_LINK_SERIALIZATION", &c.Link.Serialization, parseStringPtr) },
+		func() error { return setEnv("SPLITD_LINK_MAX_CONNS", &c.Link.MaxSimultaneousConns, parseIntPtr) },
+		func() error { return setEnv("SPLITD_LINK_READ_TIMEOUT_MS", &c.Link.ReadTimeoutMS, parseIntPtr) },
+		func() error { return setEnv("SPLITD_LINK_WRITE_TIMEOUT_MS", &c.Link.WriteTimeoutMS, parseIntPtr) },
+		func() error { return setEnv("SPLITD_LINK_ACCEPT_TIMEOUT_MS", &c.Link.AcceptTimeoutMS, parseIntPtr) },
+		func() error { return setEnv("SPLITD_LINK_BUFFER_SIZE", &c.Link.BufferSize, parseIntPtr) },
+		func() error { return setEnv("SPLITD_LOG_LEVEL", &c.Logger.Level, parseStringPtr) },
+		func() error { return setEnv("SPLITD_LOG_OUTPUT", &c.Logger.Output, parseStringPtr) },
+		func() error { return setEnv("SPLITD_API_HOST", &c.API.Host, parseString) },
+		func() error { return setEnv("SPLITD_API_PORT", &c.API.Port, parseInt) },
+		func() error { return setEnv("SPLITD_PROFILING_ENABLE", &c.Debug.Profiling.Enable, parseBool) },
+		func() error { return setEnv("SPLITD_PROFILING_HOST", &c.Debug.Profiling.Host, parseString) },
+		func() error { return setEnv("SPLITD_PROFILING_PORT", &c.Debug.Profiling.Port, parseInt) },
+	} {
+		if err := setter(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func setEnv[T any](name string, destination *T, parse func(string) (T, error)) error {
+	value, ok := os.LookupEnv(name)
+	if !ok {
+		return nil
+	}
+	parsed, err := parse(value)
+	if err != nil {
+		return fmt.Errorf("invalid %s: %w", name, err)
+	}
+	*destination = parsed
+	return nil
+}
+
+func parseString(value string) (string, error) {
+	return value, nil
+}
+
+func parseStringPtr(value string) (*string, error) {
+	return &value, nil
+}
+
+func parseBool(value string) (bool, error) {
+	return strconv.ParseBool(value)
+}
+
+func parseBoolPtr(value string) (*bool, error) {
+	parsed, err := strconv.ParseBool(value)
+	return &parsed, err
+}
+
+func parseInt(value string) (int, error) {
+	return strconv.Atoi(value)
+}
+
+func parseIntPtr(value string) (*int, error) {
+	parsed, err := strconv.Atoi(value)
+	return &parsed, err
+}
+
+func parseStringSlice(value string) ([]string, error) {
+	if value == "" {
+		return []string{}, nil
+	}
+	return strings.Split(value, ","), nil
+}

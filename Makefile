@@ -1,4 +1,4 @@
-.PHONY: clean build test sidecar_image images_release unit-tests entrypoint-test splitio/commitsha.go
+.PHONY: clean build test sidecar_image images_release unit-tests splitio/commitsha.go
 
 # Setup defaults
 GO ?=go
@@ -44,7 +44,7 @@ printsha:
 
 
 ## run all tests
-test: unit-tests entrypoint-test
+test: unit-tests
 
 ## run go unit tests
 unit-tests:
@@ -54,13 +54,9 @@ unit-tests:
 display-coverage: coverage.out
 	go tool cover -html=coverage.out
 
-## run bash entrypoint tests
-entrypoint-test: splitd # requires splitd binary to generate a config and validate env var forwarding
-	bash infra/test/test_entrypoint.sh
-
 ## build splitd for local machine
 splitd: $(GO_FILES) $(COMMIT_SHA_FILE)
-	go build -o splitd cmd/splitd/main.go
+	CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o splitd cmd/splitd/main.go
 
 ## build splitd for local machine
 splitd-fips: $(GO_FILES) $(COMMIT_SHA_FILE)

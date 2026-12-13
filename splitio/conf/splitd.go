@@ -2,6 +2,7 @@ package conf
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -444,12 +445,32 @@ func parseFallbackTreatmentJSON(raw string) (*dtos.FallbackTreatmentConfig, erro
 }
 
 func ReadConfig() (*Config, error) {
-	cfgFN := defaultConfigFN
+	return readConfig(defaultConfigFN)
+}
+
+func readConfig(defaultFN string) (*Config, error) {
+	cfgFN := defaultFN
+	fileRequired := false
 	if fromEnv := os.Getenv("SPLITD_CONF_FILE"); fromEnv != "" {
 		cfgFN = fromEnv
+		fileRequired = true
 	}
 
 	var c Config
 	c.PopulateWithDefaults()
-	return &c, c.parse(cfgFN)
+	if err := c.parse(cfgFN); err != nil {
+		if fileRequired || !errors.Is(err, os.ErrNotExist) {
+			return nil, err
+		}
+		if _, ok := os.LookupEnv("SPLITD_APIKEY"); !ok {
+			return nil, errors.New("SPLITD_APIKEY env var is mandatory when no configuration file exists")
+		}
+		if _, ok := os.LookupEnv("SPLITD_LINK_ADDRESS"); !ok {
+			return nil, errors.New("SPLITD_LINK_ADDRESS env var is mandatory when no configuration file exists")
+		}
+	}
+	if err := c.applyEnvironment(); err != nil {
+		return nil, err
+	}
+	return &c, nil
 }

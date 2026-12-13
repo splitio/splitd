@@ -1,51 +1,36 @@
+ARG FIPS_MODE=disabled
+
 # ----- Builder image
-ARG GOLANG_VERSION=1.26.11
-FROM golang:${GOLANG_VERSION}-trixie AS builder
+FROM harness0.harness.io/oci/docker_artifacts/hhi/go:1.26.11 AS builder
 
 ARG FIPS_MODE
 ARG COMMIT_SHA
-# yq is built from source (instead of downloading the release binary) so it is compiled
-# for the target platform and with the same patched go toolchain used for splitd.
-ARG YQ_VERSION=v4.54.1
-# override yq's pinned x/net to pick up security fixes not yet released upstream
-ARG YQ_XNET_VERSION=v0.62.0
-
-RUN DEBIAN_FRONTEND=noninteractive \
-  apt-get update && \
-  apt-get install --no-install-recommends -y \
-  build-essential ca-certificates python3 git socat
-
-RUN git clone --depth 1 --branch ${YQ_VERSION} https://github.com/mikefarah/yq.git /tmp/yq && \
-  cd /tmp/yq && \
-  go get golang.org/x/net@${YQ_XNET_VERSION} && \
-  go mod tidy && \
-  CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /usr/local/bin/yq . && \
-  rm -rf /tmp/yq
 
 WORKDIR /splitd
 COPY . .
 
-RUN export GITHUB_SHA="${COMMIT_SHA}" && bash -c '\
-  if [[ "${FIPS_MODE}" = "enabled" ]]; \
-  then echo "building in fips mode"; make clean splitd-fips splitd.yaml.tpl EXTRA_BUILD_ARGS="${EXTRA_BUILD_ARGS}"; mv splitd-fips splitd; \
-  else echo "building in standard mode"; make clean splitd splitd.yaml.tpl EXTRA_BUILD_ARGS="${EXTRA_BUILD_ARGS}"; \
-  fi'
+RUN export GITHUB_SHA="${COMMIT_SHA}"; \
+  if [ "${FIPS_MODE}" = "enabled" ]; then \
+    echo "building in fips mode"; \
+    make clean splitd-fips; \
+    mv splitd-fips splitd; \
+  else \
+    echo "building in standard mode"; \
+    CGO_ENABLED=0 make clean splitd; \
+  fi
+
+# ----- Standard Alpine runner
+FROM harness0.harness.io/oci/docker_artifacts/hhi/harnessos-alpine:1 AS runtime-disabled
+COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+
+# ----- Legacy FIPS runner; retained until its crypto build is migrated separately
+FROM debian:trixie-slim AS runtime-enabled
+COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 
 # ----- Runner image
-FROM debian:trixie-slim AS runner
+FROM runtime-${FIPS_MODE} AS runner
 
-RUN DEBIAN_FRONTEND=noninteractive \
-  apt-get update && \
-  apt-get upgrade -y && \
-  apt-get install --no-install-recommends -y \
-  bash ca-certificates socat && \
-  mkdir -p /opt/splitd && \
-  rm -rf /var/lib/apt/lists/*
+COPY --from=builder /splitd/splitd /opt/splitd/splitd
 
-COPY --from=builder /usr/local/bin/yq /usr/local/bin/yq
-COPY --from=builder /splitd/splitd /opt/splitd
-COPY --from=builder /splitd/splitd.yaml.tpl /opt/splitd
-COPY infra/entrypoint.sh /opt/splitd
-RUN chmod +x /opt/splitd/entrypoint.sh
-
-ENTRYPOINT ["/opt/splitd/entrypoint.sh"]
+EXPOSE 8887
+ENTRYPOINT ["/opt/splitd/splitd"]
