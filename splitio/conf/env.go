@@ -5,6 +5,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"gopkg.in/yaml.v3"
 )
 
 func (c *Config) applyEnvironment() error {
@@ -98,11 +100,13 @@ func parseStringPtr(value string) (*string, error) {
 }
 
 func parseBool(value string) (bool, error) {
-	return strconv.ParseBool(value)
+	var parsed bool
+	err := yaml.Unmarshal([]byte(value), &parsed)
+	return parsed, err
 }
 
 func parseBoolPtr(value string) (*bool, error) {
-	parsed, err := strconv.ParseBool(value)
+	parsed, err := parseBool(value)
 	return &parsed, err
 }
 

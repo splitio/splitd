@@ -23,5 +23,6 @@ FROM harness0.harness.io/oci/docker_artifacts/hhi/harnessos-alpine:1 AS runner
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=builder /splitd/splitd /opt/splitd/splitd
 
+ENV SPLITD_CONTAINER=true
 EXPOSE 8887
 ENTRYPOINT ["/opt/splitd/splitd"]

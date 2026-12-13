@@ -31,6 +31,12 @@ type Config struct {
 	Link   Link   `yaml:"link"`
 	Debug  Debug  `yaml:"debug"`
 	API    API    `yaml:"api"`
+
+	containerEnvironment bool
+}
+
+func (c *Config) ContainerEnvironment() bool {
+	return c.containerEnvironment
 }
 
 func (c Config) String() string {
@@ -468,6 +474,7 @@ func readConfig(defaultFN string) (*Config, error) {
 		if _, ok := os.LookupEnv("SPLITD_LINK_ADDRESS"); !ok {
 			return nil, errors.New("SPLITD_LINK_ADDRESS env var is mandatory when no configuration file exists")
 		}
+		c.containerEnvironment = os.Getenv("SPLITD_CONTAINER") == "true"
 	}
 	if err := c.applyEnvironment(); err != nil {
 		return nil, err

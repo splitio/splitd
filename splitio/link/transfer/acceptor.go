@@ -62,12 +62,6 @@ func (a *Acceptor) Start(onClientAttachedCallback OnClientAttachedCallback) (<-c
 	if err != nil {
 		return nil, fmt.Errorf("error listening on provided address: %w", err)
 	}
-	if a.address.Network() == "unix" || a.address.Network() == "unixpacket" {
-		if err := os.Chmod(a.address.String(), 0666); err != nil {
-			l.Close()
-			return nil, fmt.Errorf("error setting socket permissions: %w", err)
-		}
-	}
 	a.listener.Store(l)
 
 	ret := make(chan error, 1)

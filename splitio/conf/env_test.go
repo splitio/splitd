@@ -138,6 +138,18 @@ func TestReadConfigWithoutFile(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "some", cfg.SDK.Apikey)
 	assert.Equal(t, "someLinkAddress", *cfg.Link.Address)
+	assert.False(t, cfg.ContainerEnvironment())
+}
+
+func TestReadConfigContainerEnvironment(t *testing.T) {
+	t.Setenv("SPLITD_CONF_FILE", "")
+	t.Setenv("SPLITD_APIKEY", "some")
+	t.Setenv("SPLITD_LINK_ADDRESS", "someLinkAddress")
+	t.Setenv("SPLITD_CONTAINER", "true")
+
+	cfg, err := readConfig(filepath.Join(t.TempDir(), "missing.yaml"))
+	require.NoError(t, err)
+	assert.True(t, cfg.ContainerEnvironment())
 }
 
 func TestReadConfigWithoutFileRequiresContainerVariables(t *testing.T) {
@@ -164,6 +176,7 @@ func TestReadConfigEnvironmentOverridesYAML(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "from-env", cfg.SDK.Apikey)
 	assert.Equal(t, "/env/splitd.sock", *cfg.Link.Address)
+	assert.False(t, cfg.ContainerEnvironment())
 }
 
 func TestReadConfigRequiresExplicitFile(t *testing.T) {
@@ -181,6 +194,19 @@ func TestApplyEnvironmentEmptyFlagSets(t *testing.T) {
 	cfg.SDK.FlagSetsFilter = []string{"old"}
 	require.NoError(t, cfg.applyEnvironment())
 	assert.Empty(t, cfg.SDK.FlagSetsFilter)
+}
+
+func TestParseBoolLegacyYAMLForms(t *testing.T) {
+	for value, expected := range map[string]bool{
+		"y": true, "yes": true, "on": true, "true": true,
+		"n": false, "no": false, "off": false, "false": false,
+	} {
+		t.Run(value, func(t *testing.T) {
+			actual, err := parseBool(value)
+			assert.NoError(t, err)
+			assert.Equal(t, expected, actual)
+		})
+	}
 }
 
 func unsetEnvironmentVariable(t *testing.T, name string) {

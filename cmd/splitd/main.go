@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"syscall"
 
 	"github.com/splitio/go-toolkit/v5/logging"
 	"github.com/splitio/splitd/splitio"
@@ -26,6 +27,10 @@ func main() {
 		os.Exit(1)
 	}
 	handleFlags(cfg)
+	if cfg.ContainerEnvironment() {
+		// Preserve the former container entrypoint's shared socket permissions.
+		syscall.Umask(0)
+	}
 
 	loggerCfg, err := cfg.Logger.ToLoggerOptions()
 	exitOnErr("logging setup", err)

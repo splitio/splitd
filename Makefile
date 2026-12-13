@@ -99,19 +99,19 @@ $(COMMIT_SHA_FILE):
 	@echo "const CommitSHA = \"$(COMMIT_SHA)\"" >> $(COMMIT_SHA_FILE)
 
 splitd-linux-amd64-$(VERSION).bin: $(GO_FILES)
-	GOARCH=amd64 GOOS=linux $(GO) build -o $@ cmd/splitd/main.go
+	CGO_ENABLED=0 GOARCH=amd64 GOOS=linux $(GO) build -trimpath -ldflags="-s -w" -o $@ cmd/splitd/main.go
 
 splitd-linux-amd64-fips-$(VERSION).bin: $(GO_FILES)
 	CGO_ENABLED=0 GOFIPS140=v1.26.0 GOARCH=amd64 GOOS=linux $(GO) build -trimpath -ldflags="-s -w" -o $@ $(ENFORCE_FIPS) cmd/splitd/main.go
 
 splitd-darwin-amd64-$(VERSION).bin: $(GO_FILES)
-	GOARCH=amd64 GOOS=darwin $(GO) build -o $@ cmd/splitd/main.go
+	CGO_ENABLED=0 GOARCH=amd64 GOOS=darwin $(GO) build -trimpath -ldflags="-s -w" -o $@ cmd/splitd/main.go
 
 splitd-linux-arm-$(VERSION).bin: $(GO_FILES)
-	GOARCH=arm64 GOOS=linux $(GO) build -o $@ cmd/splitd/main.go
+	CGO_ENABLED=0 GOARCH=arm64 GOOS=linux $(GO) build -trimpath -ldflags="-s -w" -o $@ cmd/splitd/main.go
 
 splitd-darwin-arm-$(VERSION).bin: $(GO_FILES)
-	GOARCH=arm64 GOOS=darwin $(GO) build -o $@ cmd/splitd/main.go
+	CGO_ENABLED=0 GOARCH=arm64 GOOS=darwin $(GO) build -trimpath -ldflags="-s -w" -o $@ cmd/splitd/main.go
 
 # Help target borrowed from: https://docs.cloudposse.com/reference/best-practices/make-best-practices/
 ## This help screen

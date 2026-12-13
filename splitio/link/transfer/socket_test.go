@@ -1,8 +1,11 @@
 package transfer
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
+	"syscall"
 	"testing"
 
 	"github.com/splitio/go-toolkit/v5/logging"
@@ -10,13 +13,31 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestAcceptorAllowsSharedSocketAccess(t *testing.T) {
+func TestAcceptorPreservesRestrictiveSocketPermissions(t *testing.T) {
+	previousUmask := syscall.Umask(0077)
+	t.Cleanup(func() { syscall.Umask(previousUmask) })
+
 	dir, err := os.MkdirTemp("/tmp", "splitd-socket-test-")
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, os.RemoveAll(dir)) })
+	startTestAcceptor(t, filepath.Join(dir, "splitd.sock"))
 
+	info, err := os.Stat(filepath.Join(dir, "splitd.sock"))
+	require.NoError(t, err)
+	assert.Zero(t, info.Mode().Perm()&0077)
+}
+
+func TestAcceptorSupportsAbstractSockets(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("abstract unix sockets are Linux-only")
+	}
+	startTestAcceptor(t, fmt.Sprintf("@splitd-test-%d", os.Getpid()))
+}
+
+func startTestAcceptor(t *testing.T, address string) {
+	t.Helper()
 	opts := DefaultOpts()
-	opts.Address = filepath.Join(dir, "splitd.sock")
+	opts.Address = address
 	opts.ConnType = ConnTypeUnixStream
 	acceptorConfig := DefaultAcceptorConfig()
 	acceptor, err := NewAcceptor(logging.NewLogger(nil), &opts, &acceptorConfig)
@@ -28,8 +49,4 @@ func TestAcceptorAllowsSharedSocketAccess(t *testing.T) {
 		assert.NoError(t, acceptor.Shutdown())
 		assert.NoError(t, <-errs)
 	})
-
-	info, err := os.Stat(opts.Address)
-	require.NoError(t, err)
-	assert.Equal(t, os.FileMode(0666), info.Mode().Perm())
 }
