@@ -53,7 +53,7 @@ pipeline:
                   type: Run
                   spec:
                     connectorRef: dockerhub
-                    image: golang:1.26.12
+                    image: golang:1.26.11
                     shell: Sh
                     command: make splitd splitcli
               - step:
@@ -62,9 +62,17 @@ pipeline:
                   type: Run
                   spec:
                     connectorRef: dockerhub
-                    image: golang:1.26.12
+                    image: golang:1.26.11
                     shell: Sh
-                    command: make test
+                    # `make test` runs unit-tests + entrypoint-test; the latter
+                    # (infra/entrypoint.sh + test_entrypoint.sh) needs jq and yq,
+                    # which the golang image lacks (GHA ubuntu-latest had them
+                    # preinstalled). Install both before running.
+                    command: |
+                      apt-get update -qq && apt-get install -y -qq --no-install-recommends jq
+                      curl -sSLo /usr/local/bin/yq "https://github.com/mikefarah/yq/releases/latest/download/yq_linux_$(dpkg --print-architecture)"
+                      chmod +x /usr/local/bin/yq
+                      make test
               - step:
                   name: harnessCoverage
                   identifier: harnessCoverage
@@ -108,7 +116,7 @@ pipeline:
                   type: Run
                   spec:
                     connectorRef: dockerhub
-                    image: golang:1.26.12
+                    image: golang:1.26.11
                     shell: Sh
                     # MUST `export` — Harness only captures an exported outputVariable.
                     command: |
@@ -123,7 +131,7 @@ pipeline:
                   # PR-only: fail if the release tag already exists (forces a version bump).
                   spec:
                     connectorRef: dockerhub
-                    image: golang:1.26.12
+                    image: golang:1.26.11
                     shell: Sh
                     command: |
                       VERSION="<+steps.set_version.output.outputVariables.VERSION>"
@@ -143,7 +151,7 @@ pipeline:
                   # → same workspace (VERIFY), so binaries are on disk downstream.
                   spec:
                     connectorRef: dockerhub
-                    image: golang:1.26.12
+                    image: golang:1.26.11
                     shell: Sh
                     command: make binaries_release
               - step:

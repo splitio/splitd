@@ -7,7 +7,7 @@ ARG COMMIT_SHA
 WORKDIR /splitd
 COPY . .
 
-RUN export GITHUB_SHA="${COMMIT_SHA}"; \
+RUN set -e; export GITHUB_SHA="${COMMIT_SHA}"; \
   if [ "${FIPS_MODE}" = "enabled" ]; then \
     echo "building in fips mode"; \
     make clean splitd-fips; \

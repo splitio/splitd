@@ -3,13 +3,13 @@
 # Setup defaults
 GO ?=go
 DOCKER ?= docker
-SHELL = /usr/bin/env bash -o pipefail
+SHELL = /usr/bin/env sh
 
 # platforms included in the published multi-arch docker images
 PLATFORM_STR ?= linux/amd64,linux/arm64
 
 VERSION	:= $(shell cat splitio/version.go | grep 'const Version' | sed 's/const Version = //' | tr -d '"')
-COMMIT_SHA := $(shell bash -c '[[ ! -z $${GITHUB_SHA} ]] && echo $${GITHUB_SHA:0:7} || git rev-parse --short=7 HEAD')
+COMMIT_SHA := $(shell if [ -n "$${GITHUB_SHA}" ]; then printf '%.7s' "$${GITHUB_SHA}"; else git rev-parse --short=7 HEAD; fi)
 COMMIT_SHA_FILE := splitio/commitsha.go
 
 GO_FILES := $(shell find . -name "*.go" -not -name "$(COMMIT_SHA_FILE)") go.sum
