@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"sync/atomic"
+	"syscall"
 	"time"
 
 	"golang.org/x/sync/semaphore"
@@ -23,13 +24,14 @@ type OnClientAttachedCallback = func(conn RawConn)
 type RawConnFactory = func(conn net.Conn) RawConn
 
 type Acceptor struct {
-	listener       atomic.Value
-	rawConnFactory RawConnFactory
-	logger         logging.LoggerInterface
-	address        net.Addr
-	maxConns       int
-	sem            *semaphore.Weighted
-	maxWait        time.Duration
+	listener                atomic.Value
+	rawConnFactory          RawConnFactory
+	logger                  logging.LoggerInterface
+	address                 net.Addr
+	maxConns                int
+	sem                     *semaphore.Weighted
+	maxWait                 time.Duration
+	sharedSocketPermissions bool
 }
 
 var errNoSetDeadline = errors.New("listener doesn't support setting a deadline")
@@ -37,6 +39,7 @@ var errNoSetDeadline = errors.New("listener doesn't support setting a deadline")
 type AcceptorConfig struct {
 	AcceptTimeout              time.Duration
 	MaxSimultaneousConnections int
+	SharedSocketPermissions    bool
 }
 
 func DefaultAcceptorConfig() AcceptorConfig {
@@ -48,17 +51,26 @@ func DefaultAcceptorConfig() AcceptorConfig {
 
 func newAcceptor(address net.Addr, rawConnFactory RawConnFactory, logger logging.LoggerInterface, cfg *AcceptorConfig) *Acceptor {
 	return &Acceptor{
-		rawConnFactory: rawConnFactory,
-		logger:         logger,
-		address:        address,
-		maxConns:       cfg.MaxSimultaneousConnections,
-		sem:            semaphore.NewWeighted(int64(cfg.MaxSimultaneousConnections)),
-		maxWait:        cfg.AcceptTimeout,
+		rawConnFactory:          rawConnFactory,
+		logger:                  logger,
+		address:                 address,
+		maxConns:                cfg.MaxSimultaneousConnections,
+		sem:                     semaphore.NewWeighted(int64(cfg.MaxSimultaneousConnections)),
+		maxWait:                 cfg.AcceptTimeout,
+		sharedSocketPermissions: cfg.SharedSocketPermissions,
 	}
 }
 
 func (a *Acceptor) Start(onClientAttachedCallback OnClientAttachedCallback) (<-chan error, error) {
-	l, err := net.Listen(a.address.Network(), a.address.String())
+	var l net.Listener
+	var err error
+	if a.sharedSocketPermissions {
+		previousUmask := syscall.Umask(0111)
+		l, err = net.Listen(a.address.Network(), a.address.String())
+		syscall.Umask(previousUmask)
+	} else {
+		l, err = net.Listen(a.address.Network(), a.address.String())
+	}
 	if err != nil {
 		return nil, fmt.Errorf("error listening on provided address: %w", err)
 	}

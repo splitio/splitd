@@ -31,12 +31,6 @@ type Config struct {
 	Link   Link   `yaml:"link"`
 	Debug  Debug  `yaml:"debug"`
 	API    API    `yaml:"api"`
-
-	containerEnvironment bool
-}
-
-func (c *Config) ContainerEnvironment() bool {
-	return c.containerEnvironment
 }
 
 func (c Config) String() string {
@@ -81,6 +75,8 @@ type Link struct {
 	Serialization        *string `yaml:"serialization"`
 	BufferSize           *int    `yaml:"bufferSize"`
 	Protocol             *string `yaml:"protocol"`
+
+	SharedSocketPermissions bool `yaml:"-"`
 }
 
 func (l *Link) PopulateWithDefaults() {
@@ -125,6 +121,7 @@ func (l *Link) ToListenerOpts() (*link.ListenerOptions, error) {
 	lang.MapIfNotNil(&opts.Transfer.ReadTimeout, l.ReadTimeoutMS, durationFromMS)
 	lang.MapIfNotNil(&opts.Transfer.WriteTimeout, l.WriteTimeoutMS, durationFromMS)
 	lang.MapIfNotNil(&opts.Acceptor.AcceptTimeout, l.AcceptTimeoutMS, durationFromMS)
+	opts.Acceptor.SharedSocketPermissions = l.SharedSocketPermissions
 
 	return &opts, nil
 }
@@ -474,7 +471,6 @@ func readConfig(defaultFN string) (*Config, error) {
 		if _, ok := os.LookupEnv("SPLITD_LINK_ADDRESS"); !ok {
 			return nil, errors.New("SPLITD_LINK_ADDRESS env var is mandatory when no configuration file exists")
 		}
-		c.containerEnvironment = os.Getenv("SPLITD_CONTAINER") == "true"
 	}
 	if err := c.applyEnvironment(); err != nil {
 		return nil, err

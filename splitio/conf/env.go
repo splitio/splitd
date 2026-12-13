@@ -75,6 +75,13 @@ func (c *Config) applyEnvironment() error {
 			return err
 		}
 	}
+	if raw, ok := os.LookupEnv("SPLITD_CONTAINER"); ok {
+		container, err := parseBool(raw)
+		if err != nil {
+			return fmt.Errorf("invalid SPLITD_CONTAINER: %w", err)
+		}
+		c.Link.SharedSocketPermissions = container
+	}
 	return nil
 }
 
@@ -100,6 +107,10 @@ func parseStringPtr(value string) (*string, error) {
 }
 
 func parseBool(value string) (bool, error) {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "", "null", "~":
+		return false, fmt.Errorf("boolean value is null or empty")
+	}
 	var parsed bool
 	err := yaml.Unmarshal([]byte(value), &parsed)
 	return parsed, err
