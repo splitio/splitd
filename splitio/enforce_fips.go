@@ -3,6 +3,10 @@
 
 package splitio
 
-import (
-	_ "crypto/tls/fipsonly"
-)
+import "crypto/fips140"
+
+func init() {
+	if !fips140.Enabled() {
+		panic("splitd FIPS build started without FIPS 140-3 mode")
+	}
+}

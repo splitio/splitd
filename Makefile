@@ -60,7 +60,7 @@ splitd: $(GO_FILES) $(COMMIT_SHA_FILE)
 
 ## build splitd for local machine
 splitd-fips: $(GO_FILES) $(COMMIT_SHA_FILE)
-	GOEXPERIMENT=boringcrypto go build -o $@ $(ENFORCE_FIPS) cmd/splitd/main.go
+	CGO_ENABLED=0 GOFIPS140=v1.26.0 go build -trimpath -ldflags="-s -w" -o $@ $(ENFORCE_FIPS) cmd/splitd/main.go
 
 ## build splitcli for local machine
 splitcli: $(GO_FILES)
@@ -102,7 +102,7 @@ splitd-linux-amd64-$(VERSION).bin: $(GO_FILES)
 	GOARCH=amd64 GOOS=linux $(GO) build -o $@ cmd/splitd/main.go
 
 splitd-linux-amd64-fips-$(VERSION).bin: $(GO_FILES)
-	GOEXPERIMENT=boringcrypto GOARCH=amd64 GOOS=linux $(GO) build -o $@ $(ENFORCE_FIPS) cmd/splitd/main.go
+	CGO_ENABLED=0 GOFIPS140=v1.26.0 GOARCH=amd64 GOOS=linux $(GO) build -trimpath -ldflags="-s -w" -o $@ $(ENFORCE_FIPS) cmd/splitd/main.go
 
 splitd-darwin-amd64-$(VERSION).bin: $(GO_FILES)
 	GOARCH=amd64 GOOS=darwin $(GO) build -o $@ cmd/splitd/main.go

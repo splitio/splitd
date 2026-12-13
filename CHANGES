@@ -1,9 +1,9 @@
 2.0.0 (Dec 13, 2026)
-- The standard sidecar image now uses the Harness Alpine base image and starts splitd directly, without bash, yq, socat, or other installed runtime packages.
+- Standard and FIPS sidecar images now use the Harness Alpine base image and start splitd directly, without bash, yq, socat, or other installed runtime packages.
 - Container environment variables are applied natively by splitd. YAML configuration remains supported, and environment variables override YAML values.
 - Removed socat from the sidecar image. Use the HTTP `/api/health` and `/api/ready` endpoints on port 8887 for health and readiness probes instead of exec-based socket probes.
-- The standard sidecar image no longer ships a shell. Customers extending the image or using custom commands must package those tools separately.
-- The legacy FIPS build remains on its existing Debian runtime and BoringCrypto build pending a separate migration.
+- The sidecar images no longer ship a shell. Customers extending the image or using custom commands must package those tools separately.
+- Replaced the legacy BoringCrypto FIPS build with Go's native FIPS 140-3 module v1.26.0 and Go 1.26.12. Both standard and FIPS binaries are statically linked.
 
 1.7.2 (Nov 5, 2026)
 - Sidecar docker images (standard and FIPS) are now published for linux/amd64 and linux/arm64. Previously they were linux/amd64 only.
