@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/splitio/go-split-commons/v9/service/api/specs"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -33,4 +34,6 @@ func TestSDKConf(t *testing.T) {
 	assert.Equal(t, int(dc.Splits.SyncPeriod.Seconds()), adv.SplitsRefreshRate)
 	assert.Equal(t, int(dc.Segments.SyncPeriod.Seconds()), adv.SegmentsRefreshRate)
 	assert.Equal(t, dc.FlagSetsFilter, adv.FlagSetsFilter)
+	assert.Equal(t, specs.FLAG_V1_3, adv.AuthSpecVersion)
+	assert.Equal(t, specs.FLAG_V1_3, adv.FlagsSpecVersion)
 }

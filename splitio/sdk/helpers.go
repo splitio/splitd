@@ -17,7 +17,6 @@ import (
 	"github.com/splitio/go-split-commons/v9/provisional"
 	"github.com/splitio/go-split-commons/v9/provisional/strategy"
 	"github.com/splitio/go-split-commons/v9/service/api"
-	"github.com/splitio/go-split-commons/v9/service/api/specs"
 	"github.com/splitio/go-split-commons/v9/storage"
 	"github.com/splitio/go-split-commons/v9/storage/filter"
 	"github.com/splitio/go-split-commons/v9/storage/inmemory"
@@ -60,7 +59,7 @@ func setupWorkers(
 	ruleBuilder grammar.RuleBuilder,
 ) *synchronizer.Workers {
 	return &synchronizer.Workers{
-		SplitUpdater:             split.NewSplitUpdater(str.splits, str.ruleBasedSegments, api.SplitFetcher, logger, str.telemetry, hc, flagSetsFilter, ruleBuilder, false, specs.FLAG_V1_3),
+		SplitUpdater:             split.NewSplitUpdater(str.splits, str.ruleBasedSegments, api.SplitFetcher, logger, str.telemetry, hc, flagSetsFilter, ruleBuilder, false, sdkConf.FlagSpecVersion),
 		SegmentUpdater:           segment.NewSegmentUpdater(str.splits, str.segments, str.ruleBasedSegments, api.SegmentFetcher, logger, str.telemetry, hc),
 		ImpressionRecorder:       workers.NewImpressionsWorker(logger, str.telemetry, api.ImpressionRecorder, str.impressions, &cfg.Impressions),
 		EventRecorder:            workers.NewEventsWorker(logger, str.telemetry, api.EventRecorder, str.events, &cfg.Events),
