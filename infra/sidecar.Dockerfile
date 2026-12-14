@@ -1,5 +1,5 @@
 # ----- Builder image
-ARG GOLANG_VERSION=1.26.11
+ARG GOLANG_VERSION=1.26.12
 FROM golang:${GOLANG_VERSION}-trixie AS builder
 
 ARG FIPS_MODE
@@ -8,7 +8,7 @@ ARG COMMIT_SHA
 # for the target platform and with the same patched go toolchain used for splitd.
 ARG YQ_VERSION=v4.54.1
 # override yq's pinned x/net to pick up security fixes not yet released upstream
-ARG YQ_XNET_VERSION=v0.62.0
+ARG YQ_XNET_VERSION=v0.64.0
 
 RUN DEBIAN_FRONTEND=noninteractive \
   apt-get update && \
