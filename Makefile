@@ -79,11 +79,11 @@ sdhelper: $(GO_FILES)
 
 ## build & push multi-arch (amd64 + arm64) docker images for sidecar (requires buildx + qemu)
 images_release: # entrypoints
-	$(DOCKER) buildx build --platform=$(PLATFORM_STR) --push \
+	$(DOCKER) buildx build --pull --platform=$(PLATFORM_STR) --push \
 		-t splitsoftware/splitd-sidecar:latest -t splitsoftware/splitd-sidecar:$(VERSION) \
 		--build-arg COMMIT_SHA=$(COMMIT_SHA) \
 		-f infra/sidecar.Dockerfile .
-	$(DOCKER) buildx build --platform=$(PLATFORM_STR) --push \
+	$(DOCKER) buildx build --pull --platform=$(PLATFORM_STR) --push \
 		-t splitsoftware/splitd-sidecar-fips:latest -t splitsoftware/splitd-sidecar-fips:$(VERSION) \
 		--build-arg FIPS_MODE=enabled --build-arg COMMIT_SHA=$(COMMIT_SHA) \
 		-f infra/sidecar.Dockerfile .
