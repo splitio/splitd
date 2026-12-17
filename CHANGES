@@ -6,6 +6,10 @@
 - Explicit container configurations preserve the former shared socket permissions with umask scoped only to listener creation, including YAML-based containers. Other configurations retain the process umask.
 - Replaced the legacy BoringCrypto FIPS build with Go's native FIPS 140-3 module v1.26.0 and Go 1.26.12. Both standard and FIPS binaries are statically linked.
 
+1.7.3 (December 14, 2026)
+- Updated streaming authentication and feature flag synchronization to use spec 1.3, enabling rule-based segment updates over streaming.
+- Fixed vulnerabilities by updating the Go toolchain to 1.26.12 and Go dependencies, including golang.org/x/net to 0.64.0. The sidecar image now uses the same patched Go toolchain and golang.org/x/net version when building yq.
+
 1.7.2 (Nov 5, 2026)
 - Sidecar docker images (standard and FIPS) are now published for linux/amd64 and linux/arm64. Previously they were linux/amd64 only.
 - Fixed vulnerabilities in the sidecar docker images by updating the base image to Debian 13 (trixie) and rebuilding yq from source with a patched Go toolchain and golang.org/x/net. Also removed wget from the runtime image. This fixes 109 CVEs, including:

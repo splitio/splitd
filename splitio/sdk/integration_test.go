@@ -11,12 +11,32 @@ import (
 	"testing"
 
 	"github.com/splitio/go-split-commons/v9/dtos"
+	"github.com/splitio/go-split-commons/v9/service/api"
 	"github.com/splitio/go-split-commons/v9/service/api/specs"
 	"github.com/splitio/go-toolkit/v5/logging"
 	"github.com/splitio/splitd/splitio/sdk/conf"
 	"github.com/splitio/splitd/splitio/sdk/types"
 	"github.com/stretchr/testify/assert"
 )
+
+func TestAuthSpecVersionE2E(t *testing.T) {
+	authServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "GET", r.Method)
+		assert.Equal(t, "/api/v2/auth", r.URL.Path)
+		assert.Equal(t, specs.FLAG_V1_3, r.URL.Query().Get("s"))
+		fmt.Fprintln(w, `{"pushEnabled":false,"token":""}`)
+	}))
+	defer authServer.Close()
+
+	sdkConf := conf.DefaultConfig()
+	sdkConf.URLs.Auth = authServer.URL
+	advancedConfig := sdkConf.ToAdvancedConfig()
+	splitAPI := api.NewSplitAPI("someApikey", *advancedConfig, logging.NewLogger(nil), dtos.Metadata{})
+
+	token, err := splitAPI.AuthClient.Authenticate()
+	assert.Nil(t, err)
+	assert.NotNil(t, token)
+}
 
 func TestInstantiationAndGetTreatmentE2E(t *testing.T) {
 	metricsInitCalled := 0
