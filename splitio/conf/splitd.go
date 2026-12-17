@@ -19,10 +19,12 @@ import (
 )
 
 const (
-	defaultConfigFN   = "/etc/splitd.yaml"
-	apikeyPlaceHolder = "<server-side-apitoken>"
-	defaultLogLevel   = "error"
-	defaultLogOutput  = "/dev/stdout"
+	defaultConfigFN      = "/etc/splitd.yaml"
+	apikeyPlaceHolder    = "<server-side-apitoken>"
+	defaultLogLevel      = "error"
+	defaultLogOutput     = "/dev/stdout"
+	defaultLinkAddress   = "/var/run/splitd.sock"
+	containerLinkAddress = "/var/run/splitd/splitd.sock"
 )
 
 type Config struct {
@@ -31,6 +33,8 @@ type Config struct {
 	Link   Link   `yaml:"link"`
 	Debug  Debug  `yaml:"debug"`
 	API    API    `yaml:"api"`
+
+	linkAddressConfigured bool
 }
 
 func (c Config) String() string {
@@ -53,6 +57,15 @@ func (c *Config) parse(fn string) error {
 	if err != nil {
 		return fmt.Errorf("error parsing yaml file: %w", err)
 	}
+	var rawConfig struct {
+		Link struct {
+			Address *string `yaml:"address"`
+		} `yaml:"link"`
+	}
+	if err := yaml.Unmarshal(raw, &rawConfig); err != nil {
+		return fmt.Errorf("error parsing yaml file: %w", err)
+	}
+	c.linkAddressConfigured = rawConfig.Link.Address != nil
 
 	return nil
 }
@@ -469,11 +482,17 @@ func readConfig(defaultFN string) (*Config, error) {
 			return nil, errors.New("SPLITD_APIKEY env var is mandatory when no configuration file exists")
 		}
 		if _, ok := os.LookupEnv("SPLITD_LINK_ADDRESS"); !ok {
-			return nil, errors.New("SPLITD_LINK_ADDRESS env var is mandatory when no configuration file exists")
+			container, _ := parseBool(os.Getenv("SPLITD_CONTAINER"))
+			if !container {
+				return nil, errors.New("SPLITD_LINK_ADDRESS env var is mandatory when no configuration file exists")
+			}
 		}
 	}
 	if err := c.applyEnvironment(); err != nil {
 		return nil, err
+	}
+	if c.Link.SharedSocketPermissions && !c.linkAddressConfigured && c.Link.Address != nil && *c.Link.Address == defaultLinkAddress {
+		c.Link.Address = lang.Ref(containerLinkAddress)
 	}
 	return &c, nil
 }

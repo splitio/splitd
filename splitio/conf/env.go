@@ -3,6 +3,7 @@ package conf
 import (
 	"fmt"
 	"os"
+	"reflect"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -92,6 +93,10 @@ func setEnv[T any](name string, destination *T, parse func(string) (T, error)) e
 	parsed, err := parse(value)
 	if err != nil {
 		return fmt.Errorf("invalid %s: %w", name, err)
+	}
+	parsedValue := reflect.ValueOf(parsed)
+	if parsedValue.Kind() == reflect.Ptr && parsedValue.IsNil() {
+		return nil
 	}
 	*destination = parsed
 	return nil

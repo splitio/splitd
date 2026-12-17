@@ -150,6 +150,18 @@ func TestReadConfigContainerEnvironment(t *testing.T) {
 	cfg, err := readConfig(filepath.Join(t.TempDir(), "missing.yaml"))
 	require.NoError(t, err)
 	assert.True(t, cfg.Link.SharedSocketPermissions)
+	assert.Equal(t, "someLinkAddress", *cfg.Link.Address)
+}
+
+func TestReadConfigContainerDefaultAddress(t *testing.T) {
+	t.Setenv("SPLITD_CONF_FILE", "")
+	t.Setenv("SPLITD_APIKEY", "some")
+	unsetEnvironmentVariable(t, "SPLITD_LINK_ADDRESS")
+	t.Setenv("SPLITD_CONTAINER", "true")
+
+	cfg, err := readConfig(filepath.Join(t.TempDir(), "missing.yaml"))
+	require.NoError(t, err)
+	assert.Equal(t, containerLinkAddress, *cfg.Link.Address)
 }
 
 func TestReadConfigContainerEnvironmentWithYAML(t *testing.T) {
@@ -165,6 +177,7 @@ link:
 	cfg, err := ReadConfig()
 	require.NoError(t, err)
 	assert.True(t, cfg.Link.SharedSocketPermissions)
+	assert.Equal(t, "/tmp/splitd.sock", *cfg.Link.Address)
 }
 
 func TestReadConfigWithoutFileRequiresContainerVariables(t *testing.T) {
@@ -192,6 +205,22 @@ func TestReadConfigEnvironmentOverridesYAML(t *testing.T) {
 	assert.Equal(t, "from-env", cfg.SDK.Apikey)
 	assert.Equal(t, "/env/splitd.sock", *cfg.Link.Address)
 	assert.False(t, cfg.Link.SharedSocketPermissions)
+}
+
+func TestReadConfigNullEnvironmentPreservesYAMLAddress(t *testing.T) {
+	filename := filepath.Join(t.TempDir(), "splitd.yaml")
+	require.NoError(t, os.WriteFile(filename, []byte(`sdk:
+  apikey: test-key
+link:
+  address: /yaml/splitd.sock
+`), 0600))
+	t.Setenv("SPLITD_CONF_FILE", filename)
+	t.Setenv("SPLITD_CONTAINER", "true")
+	t.Setenv("SPLITD_LINK_ADDRESS", "null")
+
+	cfg, err := ReadConfig()
+	require.NoError(t, err)
+	assert.Equal(t, "/yaml/splitd.sock", *cfg.Link.Address)
 }
 
 func TestReadConfigRequiresExplicitFile(t *testing.T) {

@@ -32,6 +32,7 @@ func TestConfig(t *testing.T) {
 
 	assert.Nil(t, cfg.parse(dir+string(filepath.Separator)+"splitd.yaml.tpl"))
 	expected.SDK.FallbackTreatment = cfg.SDK.FallbackTreatment
+	expected.linkAddressConfigured = true
 	assert.Equal(t, expected, cfg)
 
 	assert.Error(t, cfg.parse("someNonexistantFile"))

@@ -26,7 +26,6 @@ COPY --from=builder /splitd/splitd /opt/splitd/splitd
 RUN mkdir -p /var/run/splitd && chown 65532:65532 /var/run/splitd
 
 ENV SPLITD_CONTAINER=true
-ENV SPLITD_LINK_ADDRESS=/var/run/splitd/splitd.sock
 USER 65532:65532
 EXPOSE 8887
 ENTRYPOINT ["/opt/splitd/splitd"]
