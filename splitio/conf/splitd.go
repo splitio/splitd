@@ -482,7 +482,14 @@ func readConfig(defaultFN string) (*Config, error) {
 			return nil, errors.New("SPLITD_APIKEY env var is mandatory when no configuration file exists")
 		}
 		if _, ok := os.LookupEnv("SPLITD_LINK_ADDRESS"); !ok {
-			container, _ := parseBool(os.Getenv("SPLITD_CONTAINER"))
+			container := false
+			if raw, present := os.LookupEnv("SPLITD_CONTAINER"); present {
+				parsed, err := parseBool(raw)
+				if err != nil {
+					return nil, fmt.Errorf("invalid SPLITD_CONTAINER: %w", err)
+				}
+				container = parsed
+			}
 			if !container {
 				return nil, errors.New("SPLITD_LINK_ADDRESS env var is mandatory when no configuration file exists")
 			}

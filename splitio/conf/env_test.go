@@ -180,6 +180,17 @@ link:
 	assert.Equal(t, "/tmp/splitd.sock", *cfg.Link.Address)
 }
 
+func TestReadConfigRejectsMalformedContainerFlag(t *testing.T) {
+	t.Setenv("SPLITD_CONF_FILE", "")
+	t.Setenv("SPLITD_APIKEY", "some")
+	unsetEnvironmentVariable(t, "SPLITD_LINK_ADDRESS")
+	t.Setenv("SPLITD_CONTAINER", "not-a-boolean")
+
+	_, err := readConfig(filepath.Join(t.TempDir(), "missing.yaml"))
+	assert.ErrorContains(t, err, "SPLITD_CONTAINER")
+	assert.NotContains(t, err.Error(), "SPLITD_LINK_ADDRESS env var is mandatory")
+}
+
 func TestReadConfigWithoutFileRequiresContainerVariables(t *testing.T) {
 	t.Setenv("SPLITD_CONF_FILE", "")
 	unsetEnvironmentVariable(t, "SPLITD_APIKEY")
