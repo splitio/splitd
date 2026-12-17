@@ -222,7 +222,7 @@ func TestParseStringLegacyYAMLForms(t *testing.T) {
 	require.NotNil(t, pointer)
 	assert.Equal(t, "https://example.com/a\tb", *pointer)
 
-	for _, value := range []string{"", "null", "~", "!!null null", "# comment"} {
+	for _, value := range []string{"null", "~", "!!null null", "# comment"} {
 		t.Run(value, func(t *testing.T) {
 			pointer, err := parseStringPtr(value)
 			assert.NoError(t, err)
@@ -231,8 +231,23 @@ func TestParseStringLegacyYAMLForms(t *testing.T) {
 	}
 }
 
+func TestParseStringRejectsOnlyRawEmptyInput(t *testing.T) {
+	_, err := parseStringPtr("")
+	assert.Error(t, err)
+
+	destination := "localhost"
+	t.Setenv("SPLITD_PROFILING_HOST", "")
+	assert.Error(t, setStringEnv("SPLITD_PROFILING_HOST", &destination))
+	assert.Equal(t, "localhost", destination)
+
+	quotedEmpty, err := parseYAMLString(`""`)
+	assert.NoError(t, err)
+	require.NotNil(t, quotedEmpty)
+	assert.Empty(t, *quotedEmpty)
+}
+
 func TestSetStringEnvPreservesRequiredNullValues(t *testing.T) {
-	for _, value := range []string{"", "null", "~", "!!null null", "# comment"} {
+	for _, value := range []string{"null", "~", "!!null null", "# comment"} {
 		t.Run(value, func(t *testing.T) {
 			t.Setenv("SPLITD_PROFILING_HOST", value)
 			destination := "localhost"

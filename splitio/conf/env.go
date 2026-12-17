@@ -117,6 +117,9 @@ func parseStringPtr(value string) (*string, error) {
 }
 
 func parseYAMLString(value string) (*string, error) {
+	if value == "" {
+		return nil, fmt.Errorf("YAML string value is empty")
+	}
 	node, err := parseYAMLScalar(value)
 	if err != nil || node == nil || node.Tag == "!!null" {
 		return nil, err
