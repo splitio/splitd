@@ -1,5 +1,8 @@
+ARG BUILDER_IMAGE=harness0.harness.io/oci/docker_artifacts/hhi/go:1.26.12
+ARG RUNTIME_IMAGE=harness0.harness.io/oci/docker_artifacts/hhi/harnessos-alpine:1
+
 # ----- Builder image
-FROM harness0.harness.io/oci/docker_artifacts/hhi/go:1.26.12 AS builder
+FROM ${BUILDER_IMAGE} AS builder
 
 ARG FIPS_MODE=disabled
 ARG COMMIT_SHA
@@ -18,7 +21,7 @@ RUN set -e; export GITHUB_SHA="${COMMIT_SHA}"; \
   fi
 
 # ----- Alpine runner for standard and FIPS images
-FROM harness0.harness.io/oci/docker_artifacts/hhi/harnessos-alpine:1 AS runner
+FROM ${RUNTIME_IMAGE} AS runner
 
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=builder /splitd/splitd /opt/splitd/splitd

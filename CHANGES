@@ -1,5 +1,6 @@
 2.0.0 (Dec 13, 2026)
 - Standard and FIPS sidecar images now use the Harness Alpine base image and start splitd directly, with no additional runtime packages.
+- `BUILDER_IMAGE` and `RUNTIME_IMAGE` Docker build arguments allow downstream source builders to use accessible registries instead of the Harness defaults.
 - Container environment variables are applied natively by splitd. YAML configuration remains supported, and environment variables override YAML values.
 - Removed socat from the sidecar image. Use the HTTP `/api/health` and `/api/ready` endpoints on port 8887 for health and readiness probes instead of exec-based socket probes.
 - Removed the shell entrypoint. The Harness Alpine base still provides its BusyBox userland; customers requiring bash, yq, socat, or other tools must add them.
