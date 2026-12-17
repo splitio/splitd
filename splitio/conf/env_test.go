@@ -212,9 +212,10 @@ func TestApplyEnvironmentEmptyFlagSets(t *testing.T) {
 }
 
 func TestParseStringLegacyYAMLForms(t *testing.T) {
-	actual, err := parseString(`"127.0.0.1"`)
+	actual, err := parseYAMLString(`"127.0.0.1"`)
 	assert.NoError(t, err)
-	assert.Equal(t, "127.0.0.1", actual)
+	require.NotNil(t, actual)
+	assert.Equal(t, "127.0.0.1", *actual)
 
 	pointer, err := parseStringPtr(`"https://example.com/a\tb"`)
 	assert.NoError(t, err)
@@ -226,6 +227,17 @@ func TestParseStringLegacyYAMLForms(t *testing.T) {
 			pointer, err := parseStringPtr(value)
 			assert.NoError(t, err)
 			assert.Nil(t, pointer)
+		})
+	}
+}
+
+func TestSetStringEnvPreservesRequiredNullValues(t *testing.T) {
+	for _, value := range []string{"", "null", "~", "!!null null", "# comment"} {
+		t.Run(value, func(t *testing.T) {
+			t.Setenv("SPLITD_PROFILING_HOST", value)
+			destination := "localhost"
+			assert.NoError(t, setStringEnv("SPLITD_PROFILING_HOST", &destination))
+			assert.Equal(t, "localhost", destination)
 		})
 	}
 }

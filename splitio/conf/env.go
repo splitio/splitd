@@ -10,7 +10,7 @@ import (
 
 func (c *Config) applyEnvironment() error {
 	for _, setter := range []func() error{
-		func() error { return setEnv("SPLITD_APIKEY", &c.SDK.Apikey, parseString) },
+		func() error { return setStringEnv("SPLITD_APIKEY", &c.SDK.Apikey) },
 		func() error { return setEnv("SPLITD_AUTH_URL", &c.SDK.URLs.Auth, parseStringPtr) },
 		func() error { return setEnv("SPLITD_SDK_URL", &c.SDK.URLs.SDK, parseStringPtr) },
 		func() error { return setEnv("SPLITD_EVENTS_URL", &c.SDK.URLs.Events, parseStringPtr) },
@@ -64,10 +64,10 @@ func (c *Config) applyEnvironment() error {
 		func() error { return setEnv("SPLITD_LINK_BUFFER_SIZE", &c.Link.BufferSize, parseIntPtr) },
 		func() error { return setEnv("SPLITD_LOG_LEVEL", &c.Logger.Level, parseStringPtr) },
 		func() error { return setEnv("SPLITD_LOG_OUTPUT", &c.Logger.Output, parseStringPtr) },
-		func() error { return setEnv("SPLITD_API_HOST", &c.API.Host, parseString) },
+		func() error { return setStringEnv("SPLITD_API_HOST", &c.API.Host) },
 		func() error { return setEnv("SPLITD_API_PORT", &c.API.Port, parseInt) },
 		func() error { return setEnv("SPLITD_PROFILING_ENABLE", &c.Debug.Profiling.Enable, parseBool) },
-		func() error { return setEnv("SPLITD_PROFILING_HOST", &c.Debug.Profiling.Host, parseString) },
+		func() error { return setStringEnv("SPLITD_PROFILING_HOST", &c.Debug.Profiling.Host) },
 		func() error { return setEnv("SPLITD_PROFILING_PORT", &c.Debug.Profiling.Port, parseInt) },
 	} {
 		if err := setter(); err != nil {
@@ -97,12 +97,19 @@ func setEnv[T any](name string, destination *T, parse func(string) (T, error)) e
 	return nil
 }
 
-func parseString(value string) (string, error) {
-	parsed, err := parseYAMLString(value)
-	if parsed == nil {
-		return "", err
+func setStringEnv(name string, destination *string) error {
+	raw, ok := os.LookupEnv(name)
+	if !ok {
+		return nil
 	}
-	return *parsed, err
+	parsed, err := parseYAMLString(raw)
+	if err != nil {
+		return fmt.Errorf("invalid %s: %w", name, err)
+	}
+	if parsed != nil {
+		*destination = *parsed
+	}
+	return nil
 }
 
 func parseStringPtr(value string) (*string, error) {
