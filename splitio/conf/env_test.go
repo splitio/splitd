@@ -211,6 +211,25 @@ func TestApplyEnvironmentEmptyFlagSets(t *testing.T) {
 	assert.Empty(t, cfg.SDK.FlagSetsFilter)
 }
 
+func TestParseStringLegacyYAMLForms(t *testing.T) {
+	actual, err := parseString(`"127.0.0.1"`)
+	assert.NoError(t, err)
+	assert.Equal(t, "127.0.0.1", actual)
+
+	pointer, err := parseStringPtr(`"https://example.com/a\tb"`)
+	assert.NoError(t, err)
+	require.NotNil(t, pointer)
+	assert.Equal(t, "https://example.com/a\tb", *pointer)
+
+	for _, value := range []string{"", "null", "~", "!!null null", "# comment"} {
+		t.Run(value, func(t *testing.T) {
+			pointer, err := parseStringPtr(value)
+			assert.NoError(t, err)
+			assert.Nil(t, pointer)
+		})
+	}
+}
+
 func TestParseBoolLegacyYAMLForms(t *testing.T) {
 	for value, expected := range map[string]bool{
 		"y": true, "yes": true, "on": true, "true": true,

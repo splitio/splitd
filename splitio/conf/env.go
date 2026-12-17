@@ -98,11 +98,34 @@ func setEnv[T any](name string, destination *T, parse func(string) (T, error)) e
 }
 
 func parseString(value string) (string, error) {
-	return value, nil
+	parsed, err := parseYAMLString(value)
+	if parsed == nil {
+		return "", err
+	}
+	return *parsed, err
 }
 
 func parseStringPtr(value string) (*string, error) {
-	return &value, nil
+	return parseYAMLString(value)
+}
+
+func parseYAMLString(value string) (*string, error) {
+	var document yaml.Node
+	if err := yaml.Unmarshal([]byte(value), &document); err != nil {
+		return nil, err
+	}
+	if len(document.Content) == 0 || document.Content[0].Tag == "!!null" {
+		return nil, nil
+	}
+	node := document.Content[0]
+	if node.Kind != yaml.ScalarNode {
+		return nil, fmt.Errorf("YAML value must be a scalar")
+	}
+	var parsed string
+	if err := node.Decode(&parsed); err != nil {
+		return nil, err
+	}
+	return &parsed, nil
 }
 
 func parseBool(value string) (bool, error) {
