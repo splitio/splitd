@@ -110,16 +110,9 @@ func parseStringPtr(value string) (*string, error) {
 }
 
 func parseYAMLString(value string) (*string, error) {
-	var document yaml.Node
-	if err := yaml.Unmarshal([]byte(value), &document); err != nil {
+	node, err := parseYAMLScalar(value)
+	if err != nil || node == nil || node.Tag == "!!null" {
 		return nil, err
-	}
-	if len(document.Content) == 0 || document.Content[0].Tag == "!!null" {
-		return nil, nil
-	}
-	node := document.Content[0]
-	if node.Kind != yaml.ScalarNode {
-		return nil, fmt.Errorf("YAML value must be a scalar")
 	}
 	var parsed string
 	if err := node.Decode(&parsed); err != nil {
@@ -131,6 +124,9 @@ func parseYAMLString(value string) (*string, error) {
 func parseBool(value string) (bool, error) {
 	node, err := parseYAMLScalar(value)
 	if err != nil {
+		return false, err
+	}
+	if err := requireYAMLValue(node); err != nil {
 		return false, err
 	}
 	var parsed bool
@@ -148,6 +144,9 @@ func parseInt(value string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	if err := requireYAMLValue(node); err != nil {
+		return 0, err
+	}
 	var parsed int
 	err = node.Decode(&parsed)
 	return parsed, err
@@ -158,14 +157,21 @@ func parseYAMLScalar(value string) (*yaml.Node, error) {
 	if err := yaml.Unmarshal([]byte(value), &document); err != nil {
 		return nil, err
 	}
-	if len(document.Content) == 0 || document.Content[0].Tag == "!!null" {
-		return nil, fmt.Errorf("YAML value is null or empty")
+	if len(document.Content) == 0 {
+		return nil, nil
 	}
 	node := document.Content[0]
 	if node.Kind != yaml.ScalarNode {
 		return nil, fmt.Errorf("YAML value must be a scalar")
 	}
 	return node, nil
+}
+
+func requireYAMLValue(node *yaml.Node) error {
+	if node == nil || node.Tag == "!!null" {
+		return fmt.Errorf("YAML value is null or empty")
+	}
+	return nil
 }
 
 func parseIntPtr(value string) (*int, error) {
