@@ -223,6 +223,32 @@ link:
 	assert.Equal(t, "/yaml/splitd.sock", *cfg.Link.Address)
 }
 
+func TestReadConfigExplicitLegacyEnvironmentAddress(t *testing.T) {
+	t.Setenv("SPLITD_CONF_FILE", "")
+	t.Setenv("SPLITD_APIKEY", "some")
+	t.Setenv("SPLITD_LINK_ADDRESS", defaultLinkAddress)
+	t.Setenv("SPLITD_CONTAINER", "true")
+
+	cfg, err := readConfig(filepath.Join(t.TempDir(), "missing.yaml"))
+	require.NoError(t, err)
+	assert.Equal(t, defaultLinkAddress, *cfg.Link.Address)
+}
+
+func TestReadConfigYAMLNullAddressUsesContainerDefault(t *testing.T) {
+	filename := filepath.Join(t.TempDir(), "splitd.yaml")
+	require.NoError(t, os.WriteFile(filename, []byte(`sdk:
+  apikey: test-key
+link:
+  address: null
+`), 0600))
+	t.Setenv("SPLITD_CONF_FILE", filename)
+	t.Setenv("SPLITD_CONTAINER", "true")
+
+	cfg, err := ReadConfig()
+	require.NoError(t, err)
+	assert.Equal(t, containerLinkAddress, *cfg.Link.Address)
+}
+
 func TestReadConfigRequiresExplicitFile(t *testing.T) {
 	t.Setenv("SPLITD_CONF_FILE", filepath.Join(t.TempDir(), "missing.yaml"))
 	t.Setenv("SPLITD_APIKEY", "some")

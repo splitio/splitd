@@ -491,7 +491,8 @@ func readConfig(defaultFN string) (*Config, error) {
 	if err := c.applyEnvironment(); err != nil {
 		return nil, err
 	}
-	if c.Link.SharedSocketPermissions && !c.linkAddressConfigured && c.Link.Address != nil && *c.Link.Address == defaultLinkAddress {
+	if c.Link.SharedSocketPermissions && !c.linkAddressConfigured &&
+		(c.Link.Address == nil || *c.Link.Address == defaultLinkAddress) {
 		c.Link.Address = lang.Ref(containerLinkAddress)
 	}
 	return &c, nil

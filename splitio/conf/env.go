@@ -75,6 +75,15 @@ func (c *Config) applyEnvironment() error {
 			return err
 		}
 	}
+	if raw, ok := os.LookupEnv("SPLITD_LINK_ADDRESS"); ok {
+		address, err := parseYAMLString(raw)
+		if err != nil {
+			return fmt.Errorf("invalid SPLITD_LINK_ADDRESS: %w", err)
+		}
+		if address != nil {
+			c.linkAddressConfigured = true
+		}
+	}
 	if raw, ok := os.LookupEnv("SPLITD_CONTAINER"); ok {
 		container, err := parseBool(raw)
 		if err != nil {
