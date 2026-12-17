@@ -23,6 +23,10 @@ FROM harness0.harness.io/oci/docker_artifacts/hhi/harnessos-alpine:1 AS runner
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=builder /splitd/splitd /opt/splitd/splitd
 
+RUN mkdir -p /var/run/splitd && chown 65532:65532 /var/run/splitd
+
 ENV SPLITD_CONTAINER=true
+ENV SPLITD_LINK_ADDRESS=/var/run/splitd/splitd.sock
+USER 65532:65532
 EXPOSE 8887
 ENTRYPOINT ["/opt/splitd/splitd"]
